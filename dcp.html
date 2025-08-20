@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela DCP - Ensaio de Penetração</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: #555;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+        @media (max-width: 768px) {
+            .responsive-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex flex-col items-center mb-8">
+            <div class="flex items-center mb-2">
+                <div class="text-center">
+                    <div class="text-xl font-bold">Companhia Águas de Joinville - GEX</div>
+                    <div class="text-lg">Ensaio DCP - NBR 17091:02/2023 - Solos</div>
+                </div>
+            </div>
+            <h1 class="text-3xl font-bold text-center text-blue-800">Dynamic Cone Penetrometer</h1>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">Configuração do Ensaio</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-gray-700 mb-2" for="location">Local do Ensaio:</label>
+                    <input type="text" id="location" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: BR-101, km 123">
+                </div>
+                
+                <div>
+                    <label class="block text-gray-700 mb-2" for="initialDepth">Profundidade Inicial (cm):</label>
+                    <input type="number" id="initialDepth" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: 0" value="0">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            </div>
+            
+            <div class="mt-6">
+                <button id="configureBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200">
+                    <i class="fas fa-cog mr-2"></i>Configurar Ensaio
+                </button>
+            </div>
+        </div>
+        
+        <div id="dataInputSection" class="bg-white rounded-lg shadow-md p-6 mb-8 hidden">
+            <h2 class="text-xl font-semibold mb-4">Dados de Penetração</h2>
+            
+            <div class="mb-6">
+                <label class="block text-gray-700 mb-2" for="depth">Profundidade (cm):</label>
+                <input type="number" step="0.1" id="depth" class="w-full md:w-1/2 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ex: 2.5">
+            </div>
+            
+            <div>
+                <button id="addDataBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200 mr-4">
+                    <i class="fas fa-plus mr-2"></i>Adicionar Leitura
+                </button>
+                <button id="finishTestBtn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-lg transition duration-200">
+                    <i class="fas fa-flag-checkered mr-2"></i>Finalizar Ensaio
+                </button>
+            </div>
+        </div>
+        
+        <div id="resultsSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-xl font-semibold mb-2">Resultado do Ensaio</h2>
+                <div id="testLocation" class="text-lg font-medium text-blue-700 mb-4"></div>
+                
+                <div class="responsive-table">
+                    <table id="dcpTable" class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-200">
+                                <th class="border p-2">Golpes</th>
+                                <th class="border p-2">Profundidade Acumulada (cm)</th>
+                                <th class="border p-2">Δ cm em 3 golpes</th>
+                                <th class="border p-2">cm/golpe</th>
+                                <th class="border p-2">Classificação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Table content will be generated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+
+            <div id="materialAnalysis" class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-xl font-semibold mb-4">Análise de Material</h2>
+                <div id="layerAnalysis" class="mb-6 p-4 bg-gray-50 rounded-lg">
+                    <h3 class="font-semibold mb-2">Distribuição das Camadas:</h3>
+                    <div id="layerPercentages" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Will be filled by JavaScript -->
+                    </div>
+                </div>
+                <div id="materialResults" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+            </div>
+            
+            <div id="conclusionCard" class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4">Conclusão do Ensaio</h2>
+                <div id="conclusionText" class="text-lg p-4 rounded-lg">
+                    <div class="bg-blue-100 text-blue-800 rounded-lg p-4 mb-4">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        <strong>Resultados Obtidos:</strong>
+                        <div class="mt-2">
+                            <div>• Penetração total alcançada: <strong id="totalDepth">0.0</strong> cm</div>
+                            <div>• Média de penetração: <strong id="avgPenetration">0.0</strong> cm/golpe</div>
+                            <div>• Classificação predominante: <strong id="mainClassification">-</strong></div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-100 text-gray-800 rounded-lg p-4">
+                        <i class="fas fa-clipboard-check mr-2"></i>
+                        <strong>Conclusão Técnica:</strong>
+                        <div class="mt-2">
+                            <p>Com base nos resultados do ensaio DCP realizado conforme NBR 17091:2023, o solo apresentou características compatíveis com <strong id="conclusionType">-</strong>.</p>
+                            <p class="mt-2">Recomenda-se <strong id="recommendation">análise complementar</strong> para confirmação dos resultados.</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center text-sm text-gray-500">
+                        Ensaio realizado por Águas de Joinville - GEX
+                    </div>
+                    <div class="mt-4 text-center">
+                        <button id="whatsappBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg inline-flex items-center">
+                            <i class="fab fa-whatsapp mr-2"></i> Enviar por WhatsApp
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration variables
+        let testData = {
+            location: '',
+            initialDepth: 0,
+            readings: []
+        };
+        
+        // DOM elements
+        const locationInput = document.getElementById('location');
+        const initialDepthInput = document.getElementById('initialDepth');
+        const materialSelect = document.getElementById('material');
+        const layerSelect = document.getElementById('layer');
+        const configureBtn = document.getElementById('configureBtn');
+        const dataInputSection = document.getElementById('dataInputSection');
+        const blowsInput = document.getElementById('blows');
+        const depthInput = document.getElementById('depth');
+        const addDataBtn = document.getElementById('addDataBtn');
+        const finishTestBtn = document.getElementById('finishTestBtn');
+        const resultsSection = document.getElementById('resultsSection');
+        const testLocationDisplay = document.getElementById('testLocation');
+        const tableBody = document.getElementById('tableBody');
+        const conclusionCard = document.getElementById('conclusionCard');
+        const conclusionText = document.getElementById('conclusionText');
+        
+        // Event listeners
+        configureBtn.addEventListener('click', configureTest);
+        addDataBtn.addEventListener('click', addReading);
+        finishTestBtn.addEventListener('click', finishTest);
+        
+        // Functions
+        function configureTest() {
+            // Validate inputs
+            if (!locationInput.value.trim()) {
+                alert('Por favor, informe o local do ensaio.');
+                return;
+            }
+            
+            if (initialDepthInput.value === '' || isNaN(initialDepthInput.value)) {
+                alert('Por favor, informe uma profundidade inicial válida.');
+                return;
+            }
+            
+            // Save configuration
+            testData.location = locationInput.value.trim();
+            testData.initialDepth = parseFloat(initialDepthInput.value); // Keep in cm
+            // Show data input section
+            dataInputSection.classList.remove('hidden');
+            
+            // Initialize table with initial values
+            initializeTable();
+            
+            // Scroll to data input section
+            dataInputSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function initializeTable() {
+            testLocationDisplay.textContent = `Local do Ensaio: ${testData.location}`;
+            
+            // Clear previous data
+            tableBody.innerHTML = '';
+            testData.readings = [];
+            
+            // Add initial rows
+            const initialRow = document.createElement('tr');
+            initialRow.innerHTML = `
+                <td class="border p-2">0</td>
+                <td class="border p-2 font-medium">${testData.initialDepth.toFixed(1)}</td>
+                <td class="border p-2">-</td>
+                <td class="border p-2">-</td>
+                <td class="border p-2">-</td>
+            `;
+            tableBody.appendChild(initialRow);
+            
+            const initialPlus100Row = document.createElement('tr');
+            initialPlus100Row.innerHTML = `
+                <td class="border p-2">-</td>
+                <td class="border p-2 font-medium">${(testData.initialDepth + 10).toFixed(1)}</td>
+                <td class="border p-2">-</td>
+                <td class="border p-2">-</td>
+                <td class="border p-2 text-blue-600">Referência</td>
+            `;
+            tableBody.appendChild(initialPlus100Row);
+            
+            // Show results section and chart
+            resultsSection.classList.remove('hidden');
+            document.getElementById('chartSection').classList.remove('hidden');
+        }
+        
+        function addReading() {
+            // Validate inputs
+            if (depthInput.value === '' || isNaN(depthInput.value)) {
+                alert('Por favor, informe uma profundidade válida.');
+                return;
+            }
+            
+            const depth = parseFloat(depthInput.value); // Keep in cm
+            
+            // Calculate blows (3 per measurement)
+            const blows = testData.readings.length > 0 
+                ? testData.readings[testData.readings.length - 1].blows + 3
+                : 3;
+            
+            // Add reading to test data
+            testData.readings.push({
+                blows: blows,
+                depth: depth
+            });
+            
+            // Update table
+            updateTable();
+            
+            // Clear inputs
+            blowsInput.value = '';
+            depthInput.value = '';
+            
+            // Focus on depth input for next reading
+            depthInput.focus();
+        }
+        
+        function updateTable() {
+            // Clear table except initial rows
+            while (tableBody.children.length > 2) {
+                tableBody.removeChild(tableBody.lastChild);
+            }
+            
+            // Sort readings by number of blows
+            testData.readings.sort((a, b) => a.blows - b.blows);
+            
+            // Add readings to table
+            let previousDepth = testData.initialDepth;
+            let previousBlows = 0;
+            
+            testData.readings.forEach((reading, index) => {
+                let deltaDepth, deltaBlows;
+                
+                // For first reading (3 blows), calculate between 12.5 and 12cm (0.5cm)
+                if (index === 0) {
+                    deltaDepth = 0.5; // Fixed 0.5cm for first 3 blows
+                    deltaBlows = 3;
+                } else {
+                    deltaDepth = reading.depth - previousDepth;
+                    deltaBlows = reading.blows - previousBlows;
+                }
+                
+                const cmPerBlow = deltaDepth / deltaBlows;
+                
+                // Determine classification based on cm per blow
+                let classification = '-';
+                if (deltaBlows === 3) {
+                    if (cmPerBlow <= 0.6) {
+                        classification = '<span class="text-green-600 font-medium">Base</span>';
+                    } else if (cmPerBlow <= 1.0) {
+                        classification = '<span class="text-blue-600 font-medium">Sub-base</span>';
+                    } else if (cmPerBlow <= 1.2) {
+                        classification = '<span class="text-orange-600 font-medium">Subleito</span>';
+                    } else {
+                        classification = '<span class="text-red-600 font-medium">Subleito</span>';
+                    }
+                }
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="border p-2">${reading.blows}</td>
+                    <td class="border p-2 font-medium">${reading.depth.toFixed(1)}</td>
+                    <td class="border p-2">${deltaBlows === 3 ? deltaDepth.toFixed(1) : '-'}</td>
+                    <td class="border p-2">${deltaBlows === 3 ? cmPerBlow.toFixed(2) : '-'}</td>
+                    <td class="border p-2">${classification}</td>
+                `;
+                tableBody.appendChild(row);
+                
+                previousDepth = reading.depth;
+                previousBlows = reading.blows;
+            });
+        }
+        
+        
+        function analyzeMaterials() {
+            // First calculate layer distribution
+            const layerCounts = { base: 0, subbase: 0, subleito: 0 };
+            const layerDepths = { base: [], subbase: [], subleito: [] };
+            
+            // Analyze each reading
+            testData.readings.forEach((reading, index) => {
+                if (index === 0) return; // Skip first reading
+                
+                const prevReading = testData.readings[index - 1];
+                const deltaDepth = reading.depth - prevReading.depth;
+                const cmPerBlow = deltaDepth / 3; // Always 3 blows between readings
+                
+                if (cmPerBlow <= 0.6) {
+                    layerCounts.base++;
+                    layerDepths.base.push(prevReading.depth, reading.depth);
+                } else if (cmPerBlow <= 1.0) {
+                    layerCounts.subbase++;
+                    layerDepths.subbase.push(prevReading.depth, reading.depth);
+                } else {
+                    layerCounts.subleito++;
+                    layerDepths.subleito.push(prevReading.depth, reading.depth);
+                }
+            });
+            
+            // Calculate total thickness and layer thicknesses
+            const totalThickness = testData.readings[testData.readings.length - 1].depth - testData.initialDepth;
+            
+            // Calculate layer thicknesses
+            function calculateLayerThickness(depths) {
+                if (depths.length === 0) return 0;
+                let thickness = 0;
+                for (let i = 0; i < depths.length; i += 2) {
+                    thickness += (depths[i+1] || depths[i]) - depths[i];
+                }
+                return thickness;
+            }
+            
+            const baseThickness = calculateLayerThickness(layerDepths.base);
+            const subbaseThickness = calculateLayerThickness(layerDepths.subbase);
+            const subleitoThickness = calculateLayerThickness(layerDepths.subleito);
+            
+            // Calculate percentages based on thickness
+            const basePercent = Math.round((baseThickness / totalThickness) * 100);
+            const subbasePercent = Math.round((subbaseThickness / totalThickness) * 100);
+            const subleitoPercent = Math.round((subleitoThickness / totalThickness) * 100);
+            
+            // Calculate depth ranges
+            function getDepthRange(depths) {
+                if (depths.length === 0) return '-';
+                const min = Math.min(...depths).toFixed(1);
+                const max = Math.max(...depths).toFixed(1);
+                return `${min}cm a ${max}cm`;
+            }
+            
+            // Update layer analysis display
+            const layerPercentages = document.getElementById('layerPercentages');
+            layerPercentages.innerHTML = `
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <div class="font-medium text-blue-800">Base</div>
+                    <div class="text-2xl font-bold">${basePercent}%</div>
+                    <div class="text-sm">Espessura: ${getDepthRange(layerDepths.base)}</div>
+                </div>
+                <div class="bg-green-50 p-3 rounded-lg">
+                    <div class="font-medium text-green-800">Sub-base</div>
+                    <div class="text-2xl font-bold">${subbasePercent}%</div>
+                    <div class="text-sm">Espessura: ${getDepthRange(layerDepths.subbase)}</div>
+                </div>
+                <div class="bg-orange-50 p-3 rounded-lg">
+                    <div class="font-medium text-orange-800">Subleito</div>
+                    <div class="text-2xl font-bold">${subleitoPercent}%</div>
+                    <div class="text-sm">Espessura: ${getDepthRange(layerDepths.subleito)}</div>
+                </div>
+            `;
+            // Calculate average mm per blow
+            const totalDepth = testData.readings[testData.readings.length - 1].depth - testData.initialDepth;
+            const totalBlows = testData.readings[testData.readings.length - 1].blows;
+            const avgMmPerBlow = (totalDepth * 10) / totalBlows; // Convert cm to mm
+            
+            const materialResults = document.getElementById('materialResults');
+            materialResults.innerHTML = '';
+        }
+        
+        function finishTest() {
+            if (testData.readings.length === 0) {
+                alert('Por favor, adicione pelo menos uma leitura antes de finalizar o ensaio.');
+                return;
+            }
+            
+            // Calculate results
+            const maxDepth = Math.max(...testData.readings.map(r => r.depth));
+            const totalBlows = testData.readings[testData.readings.length - 1].blows;
+            const avgPenetration = (maxDepth / totalBlows).toFixed(2);
+            
+            // Determine main classification
+            let mainClassification = "Subleito";
+            if (avgPenetration <= 0.6) {
+                mainClassification = "Base";
+            } else if (avgPenetration <= 1.0) {
+                mainClassification = "Sub-base";
+            }
+            
+            // Set conclusion type and recommendation
+            let conclusionType = "solo de subleito";
+            let recommendation = "análise complementar";
+            
+            if (mainClassification === "Base") {
+                conclusionType = "material para base";
+                recommendation = "aprovação imediata para uso como camada de base";
+            } else if (mainClassification === "Sub-base") {
+                conclusionType = "material para sub-base";
+                recommendation = "verificação da granulometria para confirmação";
+            }
+            
+            // Update conclusion fields
+            document.getElementById('totalDepth').textContent = maxDepth.toFixed(1);
+            document.getElementById('avgPenetration').textContent = avgPenetration;
+            document.getElementById('mainClassification').textContent = mainClassification;
+            document.getElementById('conclusionType').textContent = conclusionType;
+            document.getElementById('recommendation').textContent = recommendation;
+            
+            // Analyze materials and scroll to results
+            analyzeMaterials();
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function generateLayerResult(layerName, limit, conformity, maxDepth) {
+            return `
+                <div class="bg-gray-100 text-gray-800 rounded-lg p-4">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    <strong>${layerName}</strong>: Avaliação pós-ensaio necessária
+                    <div class="mt-1">Penetração: ${maxDepth.toFixed(1)} cm</div>
+                </div>
+            `;
+        }
+
+        // Helper function to calculate layer thickness
+        function calculateLayerThickness(depths) {
+            if (depths.length === 0) return 0;
+            let thickness = 0;
+            for (let i = 0; i < depths.length; i += 2) {
+                thickness += (depths[i+1] || depths[i]) - depths[i];
+            }
+            return thickness;
+        }
+
+        // WhatsApp button functionality
+        document.getElementById('whatsappBtn').addEventListener('click', function() {
+            try {
+                if (!testData.readings.length) {
+                    alert('Por favor, finalize o ensaio antes de enviar.');
+                    return;
+                }
+
+            const totalDepth = parseFloat(document.getElementById('totalDepth').textContent);
+            const avgPenetration = parseFloat(document.getElementById('avgPenetration').textContent);
+            const mainClassification = document.getElementById('mainClassification').textContent;
+            const conclusionType = document.getElementById('conclusionType').textContent;
+            const recommendation = document.getElementById('recommendation').textContent;
+
+            // Classification analysis based on cm/golpe
+            let classificationAnalysis = '';
+            if (avgPenetration <= 0.6) {
+                classificationAnalysis = 'Material adequado para BASE (≤ 0.6 cm/golpe)';
+            } else if (avgPenetration <= 1.0) {
+                classificationAnalysis = 'Material adequado para SUB-BASE (0.6-1.0 cm/golpe)';
+            } else if (avgPenetration <= 1.2) {
+                classificationAnalysis = 'Material adequado para SUBLEITO (1.0-1.2 cm/golpe)';
+            } else {
+                classificationAnalysis = 'Material INADEQUADO (> 1.2 cm/golpe) - Necessita melhoramento';
+            }
+
+            // Get layer analysis data
+            const layerElements = document.querySelectorAll('#layerPercentages > div');
+            const baseData = layerElements[0].textContent;
+            const subbaseData = layerElements[1].textContent;
+            const subleitoData = layerElements[2].textContent;
+
+            // Extract thickness values from the displayed text
+            const baseThickness = baseData.match(/Espessura: ([\d.]+cm)/)[1];
+            const subbaseThickness = subbaseData.match(/Espessura: ([\d.]+cm)/)[1];
+            const subleitoThickness = subleitoData.match(/Espessura: ([\d.]+cm)/)[1];
+
+            // Extract percentages
+            const basePercent = baseData.match(/(\d+)%/)[1];
+            const subbasePercent = subbaseData.match(/(\d+)%/)[1];
+            const subleitoPercent = subleitoData.match(/(\d+)%/)[1];
+
+            const message = `*Resultado do Ensaio DCP - Águas de Joinville*\n\n` +
+                           `*Local:* ${testData.location}\n` +
+                           `*Penetração Total:* ${totalDepth.toFixed(1)} cm\n` +
+                           `*Média de Penetração:* ${avgPenetration} cm/golpe\n\n` +
+                           `*Distribuição das Camadas:*\n` +
+                           `- Base: ${baseThickness} (${basePercent}%)\n` +
+                           `- Sub-base: ${subbaseThickness} (${subbasePercent}%)\n` +
+                           `- Subleito: ${subleitoThickness} (${subleitoPercent}%)\n\n` +
+                           `*Análise Técnica:*\n${classificationAnalysis}\n\n` +
+                           `*Conclusão:* ${conclusionType}\n` +
+                           `*Recomendação:* ${recommendation}`;
+
+            const whatsappUrl = `https://api.whatsapp.com/send?phone=5547988069244&text=${encodeURIComponent(message)}`;
+                window.open(whatsappUrl, '_blank');
+            } catch (error) {
+                console.error('Erro ao abrir WhatsApp:', error);
+                alert('Não foi possível abrir o WhatsApp. Verifique se o aplicativo está instalado.');
+            }
+        });
+    </script>
+</body>
+</html>
